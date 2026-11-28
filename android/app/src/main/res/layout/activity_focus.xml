@@ -101,7 +101,9 @@
         android:id="@+id/focusBottomNavigation"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/overseer_white"
+        android:background="@color/overseer_surface"
+        app:itemIconTint="@color/overseer_navy"
+        app:itemTextColor="@color/overseer_navy"
+        app:labelVisibilityMode="labeled"
         app:menu="@menu/bottom_navigation_menu" />
-
 </LinearLayout>

@@ -104,11 +104,13 @@ class MainActivity : AppCompatActivity() {
 
                 R.id.nav_profile -> {
                     startActivity(Intent(this, SettingsActivity::class.java))
+                    finish()
                     true
                 }
 
                 R.id.nav_focus -> {
                     startActivity(Intent(this, FocusActivity::class.java))
+                    finish()
                     true
                 }
 
