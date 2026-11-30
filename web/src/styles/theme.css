@@ -110,8 +110,19 @@ body { font-family: var(--font-sans); font-size: var(--text-base); line-height: 
 .header-command-trigger kbd, .command-dialog kbd { padding: 2px 5px; color: var(--text-muted); border: 1px solid var(--border); border-radius: 4px; background: var(--subtle-surface); font: inherit; font-size: 11px; }
 .header-quick-action { min-height: 40px; }
 .profile-button { gap: 9px; padding-left: 14px; color: var(--text-primary); border-color: var(--border); font-size: 13px; }
-.profile-avatar { width: 34px; height: 34px; color: var(--text-primary); background: var(--accent-soft); font-size: 12px; }
-.menu-button { display: none; }
+.profile-avatar {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  aspect-ratio: 1 / 1;
+  color: var(--text-primary);
+  background: var(--accent-soft);
+  font-size: 12px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+}.menu-button { display: none; }
 .page-content { width: min(100%, 1510px); min-height: calc(100vh - 78px); padding: 34px 40px 48px; }
 .sidebar-backdrop { z-index: var(--z-backdrop); background: var(--overlay); }
 .placeholder-page { max-width: 650px; }
@@ -334,7 +345,7 @@ body { font-family: var(--font-sans); font-size: var(--text-base); line-height: 
 .sidebar { background: var(--navy); }
 .app-header { border-color: var(--border); background: color-mix(in srgb, var(--background) 96%, transparent); }
 .card, .auth-card, .command-dialog { border-color: var(--border); background-color: var(--surface); border-radius: 16px; box-shadow: var(--shadow-card); }
-.button, .filter-chip, .week-day, .profile-avatar, .icon-button { border-radius: 9px; }
+.button, .filter-chip, .week-day, .profile-avatar, .icon-button { border-radius: 50%; }
 .brand__word, .app-header h1, .dashboard-welcome-row h2, .workspace-page h2, .workspace-page h3 {
   color: var(--text-primary);
   font-family: var(--font-display);
@@ -599,7 +610,20 @@ body { font-family: var(--font-sans); font-size: var(--text-base); line-height: 
   .app-header__actions { gap: 4px; }
   .connection-status { width: 34px; height: 34px; }
   .header-command-trigger, .header-quick-action { width: 36px; height: 36px; min-height: 36px; }
-  .profile-avatar { width: 32px; height: 32px; }
+  .profile-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
   .profile-button { padding-left: 6px; }
   .page-content { padding-right: 14px; padding-left: 14px; }
   .dashboard-page { gap: 22px; }
@@ -794,3 +818,4 @@ body { color: var(--text-primary); background: var(--background); font-family: R
 .sidebar--collapsed .sidebar-divider {
   width: 28px;
 }
+
