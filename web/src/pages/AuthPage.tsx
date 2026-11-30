@@ -45,9 +45,9 @@ export default function AuthPage() {
     <div className="auth-page">
       <div className="auth-brand-row">
         <Link to="/" className="brand" aria-label="Overseer home">
-          <span className="brand__mark"><span /></span>
-          <span className="brand__word">overseer</span>
-        </Link>
+  <img src="/overseer-icon.png" alt="" className="brand__logo" />
+  <span className="brand__word">verseer</span>
+</Link>
         <Link className="back-link" to="/"><ArrowLeft size={14} /> Back to home</Link>
       </div>
 

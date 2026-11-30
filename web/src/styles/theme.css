@@ -819,3 +819,9 @@ body { color: var(--text-primary); background: var(--background); font-family: R
   width: 28px;
 }
 
+.brand__logo {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+}

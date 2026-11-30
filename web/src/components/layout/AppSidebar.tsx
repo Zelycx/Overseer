@@ -39,8 +39,9 @@ export default function AppSidebar({ open, collapsed, onNavigate, onToggleCollap
     <aside id="overseer-navigation" className={`sidebar${open ? ' sidebar--open' : ''}${collapsed ? ' sidebar--collapsed' : ''}`} aria-label="Main navigation" role={open ? 'dialog' : undefined} aria-modal={open || undefined}>
       <div className="sidebar-brand-row">
       <NavLink to="/dashboard" className="brand" onClick={onNavigate} aria-label="Overseer dashboard">
-        <span className="brand__word">Overseer</span>
-      </NavLink>
+  <img src="/overseer-icon.png" alt="" className="brand__logo" />
+  {!collapsed && <span className="brand__word">verseer</span>}
+</NavLink>
       <button type="button" className="sidebar-collapse-toggle" onClick={onToggleCollapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
         {collapsed ? <ChevronRight size={17} /> : <ChevronLeft size={17} />}
       </button>
