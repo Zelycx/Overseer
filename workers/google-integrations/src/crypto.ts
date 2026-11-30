@@ -61,7 +61,21 @@ export async function decryptPaginationCursor(env: Env, uid: string, provider: P
   const plaintext = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: base64UrlDecode(envelope.iv), additionalData: aad(uid, provider, 'google-pagination-cursor'), tagLength: 128 }, key, base64UrlDecode(envelope.ciphertext))
   return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(plaintext)) as unknown
 }
+/**
+ * Scopes added after existing connections were already established. These are
+ * requested for new authorizations but are not required to refresh a legacy
+ * grant, so existing Calendar/Classroom access keeps working. Endpoints that
+ * truly need one of these scopes check for it explicitly and ask the user to
+ * reconnect with the missing read-only permission.
+ */
+const OPTIONAL_SCOPES: Record<Provider, readonly string[]> = {
+  calendar: [],
+  classroom: ['https://www.googleapis.com/auth/classroom.coursework.me.readonly'],
+}
+
 export function validateScopes(scopes: string, provider: Provider): boolean {
   const granted = new Set(scopes.split(/\s+/).filter(Boolean))
-  return SCOPES[provider].every((scope) => granted.has(scope))
+  return SCOPES[provider]
+    .filter((scope) => !OPTIONAL_SCOPES[provider].includes(scope))
+    .every((scope) => granted.has(scope))
 }

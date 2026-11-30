@@ -72,7 +72,13 @@ struct TasksView: View {
 }
 
 struct AssistantView: View {
-    var body: some View { PlaceholderScreen(icon: "sparkles", title: "Study Assistant", message: "AI study support is not connected yet. Your materials and learning context will be available here in a future update.").navigationTitle("Study Assistant") }
+    @State private var isCloudAvailable = true
+    @State private var isOnDeviceAvailable = false
+    @State private var inferenceSource: String? = nil
+
+    var body: some View {
+        PlaceholderScreen(icon: "sparkles", title: "Study Assistant", message: "AI study support is not connected yet. Your materials and learning context will be available here in a future update.").navigationTitle("Study Assistant")
+    }
 }
 
 struct SettingsView: View {

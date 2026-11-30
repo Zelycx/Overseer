@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { createServer } from 'vite'
+import { fileURLToPath } from 'node:url'
 import { Timestamp } from 'firebase/firestore'
 
 let vite
@@ -11,7 +12,7 @@ before(async () => {
   vite = await createServer({
     configFile: false,
     envDir: false,
-    root: new URL('..', import.meta.url).pathname,
+    root: fileURLToPath(new URL('..', import.meta.url)),
     logLevel: 'silent',
     server: { middlewareMode: true },
     appType: 'custom',

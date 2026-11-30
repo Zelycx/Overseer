@@ -112,6 +112,11 @@ class MainActivity : AppCompatActivity() {
                     true
                 }
 
+                R.id.nav_assistant -> {
+                    startActivity(Intent(this, AssistantActivity::class.java))
+                    true
+                }
+
                 else -> false
             }
         }

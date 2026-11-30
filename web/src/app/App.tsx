@@ -1,19 +1,30 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { useAuth } from './AuthContext'
 import AppShell from '../components/layout/AppShell'
 import RequireAuth from './RequireAuth'
 import AuthPage from '../pages/AuthPage'
+import { useAiService } from './AiService'
+import { AppDataProvider } from './AppDataContext'
 const DashboardPage = lazy(() => import('../pages/DashboardPage'))
 const LandingPage = lazy(() => import('../pages/LandingPage'))
 const WorkspacePage = lazy(() => import('../pages/WorkspacePage'))
 
 export default function App() {
+  const { user } = useAuth()
+  const ai = useAiService()
+  // Sync AI service with the authenticated user
+  useEffect(() => {
+    ai.syncWithAuth(user?.uid ?? null)
+  }, [user?.uid, ai.syncWithAuth])
+
   return (
-    <Suspense fallback={<div className="app-loading" role="status">Opening Overseer…</div>}>
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/auth" element={<AuthPage />} />
-      <Route element={<RequireAuth />}>
+    <AppDataProvider>
+      <Suspense fallback={<div className="app-loading" role="status">Opening Overseer…</div>}>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/auth" element={<AuthPage />} />
+        <Route element={<RequireAuth />}>
           <Route element={<AppShell />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/schedule" element={<WorkspacePage page="schedule" />} />
@@ -28,10 +39,11 @@ export default function App() {
             <Route path="/progress" element={<WorkspacePage page="progress" />} />
             <Route path="/settings" element={<WorkspacePage page="settings" />} />
             <Route path="*" element={<WorkspacePage page="notFound" />} />
-        </Route>
+          </Route>
         </Route>
         <Route path="/welcome" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
+  </AppDataProvider>
   )
 }

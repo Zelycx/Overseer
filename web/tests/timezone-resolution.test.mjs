@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { after, before, test } from 'node:test'
 import { createServer } from 'vite'
+import { fileURLToPath } from 'node:url'
 
 let vite
 let timezone
@@ -11,7 +12,7 @@ before(async () => {
   vite = await createServer({
     configFile: false,
     envDir: false,
-    root: new URL('..', import.meta.url).pathname,
+    root: fileURLToPath(new URL('..', import.meta.url)),
     logLevel: 'silent',
     server: { middlewareMode: true },
     appType: 'custom',

@@ -15,6 +15,13 @@
     "test:rules": "cd .. && firebase emulators:exec --only auth,firestore --project demo-overseer-web \"node --test web/tests/firestore-rules.test.mjs\"",
     "test:config": "node tests/firebase-config.test.mjs",
     "test:codecs": "node tests/firestore-codecs.test.mjs",
+    "test:assistant": "node --test tests/assistant-ai.test.mjs",
+    "test:app-check": "node --test tests/app-check.test.mjs",
+    "test:assistant-page": "node --test tests/assistant-page.test.mjs",
+    "test:assistant-calendar": "node --test tests/assistant-calendar.test.mjs",
+    "test:assistant-rag": "node --test tests/assistant-rag.test.mjs",
+    "test:assistant-hybrid": "node --test tests/assistant-hybrid.test.mjs",
+    "test:assistant-classroom": "node --test tests/assistant-classroom.test.mjs",
     "test:timezone": "node tests/timezone-resolution.test.mjs",
     "test:app-data": "node tests/app-data-storage.test.mjs",
     "test:auth": "cd .. && firebase emulators:exec --only auth --project demo-overseer-web \"node --test web/tests/auth.test.mjs\""
@@ -49,3 +56,4 @@
     "vite": "^8.3.8"
   }
 }
+

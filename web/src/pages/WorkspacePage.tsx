@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactElement } from 'react'
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BookOpen, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock3, FileUp, Flame, Pencil, Plus, Search, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BookOpen, Check, CheckCircle2, ChevronLeft, ChevronRight, FileUp, Pencil, Plus, Search, Sparkles, Trash2 } from 'lucide-react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useReducedMotion } from 'motion/react'
 import { useAppData } from '../app/AppDataContext'
@@ -15,6 +15,7 @@ import SectionHeading from '../components/ui/SectionHeading'
 import type { CourseChartPoint, FocusChartPoint, StudyActivityPoint } from '../components/charts/ProgressCharts'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '../components/primitives/alert-dialog'
 import GoogleIntegrationPanel from '../components/google/GoogleIntegrationPanel'
+import AssistantFeature from './AssistantPage'
 
 type PageKey = 'schedule' | 'dayPlanner' | 'tasks' | 'library' | 'import' | 'course' | 'lesson' | 'assistant' | 'focus' | 'progress' | 'settings' | 'notFound'
 
@@ -452,6 +453,7 @@ function ProgressPage() {
 
 function SettingsPage() {
   const { data, update, importData, resetData } = useAppData()
+  const ai = useAiService()
   const [name, setName] = useState(data.preferences.displayName)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -566,6 +568,37 @@ function SettingsPage() {
         </div>
       </div>
       <label className="setting-toggle"><span><strong>Reduce motion</strong><small>Use quieter transitions throughout the workspace.</small></span><input type="checkbox" checked={data.preferences.reducedMotion} onChange={(event) => updatePreferences({ reducedMotion: event.target.checked }, event.target.checked ? 'Reduced motion enabled.' : 'Reduced motion disabled.')} /><span className="setting-toggle__track" aria-hidden="true"><span /></span></label>
+
+      {/* AI Connection Toggle */}
+      <Card className="settings-card" padding="large" style={{ marginBottom: 0 }}>
+        <h3>AI connection</h3>
+        <p className="muted-copy">Overseer's AI study assistant. Persistent across all sections.</p>
+        <div className="setting-toggle">
+          <span><strong>AI Assistant</strong></span>
+          <input
+            type="checkbox"
+            checked={ai.enabled}
+            onChange={(event) => {
+              const enabled = event.target.checked
+              // Persist the preference and update AI service
+              ai.setEnabled(enabled).catch((cause) => {
+                // If initialization fails, revert UI
+                // (In a full impl, we'd show an error)
+                console.error('Failed to set AI enabled:', cause)
+              })
+            }}
+            disabled={ai.status === 'initializing' || ai.status === 'unavailable'}
+          />
+          <span className="setting-toggle__track" aria-hidden="true"><span /></span>
+        </div>
+        <div className="muted-copy" style={{ fontSize: '0.85em', marginTop: '8px' }}>
+          {ai.status === 'enabled' && ai.initialized ? 'AI is ready and available throughout the application.' :
+            ai.status === 'initializing' ? 'AI is initializing…' :
+            ai.status === 'unavailable' ? 'AI is unavailable. Check integration settings.' :
+            ai.status === 'disabled' ? 'AI is disabled. Enable it in settings to use the assistant.' :
+            'AI status unknown'}
+        </div>
+      </Card>
     </Card>
     <Card className="settings-card" padding="large"><form className="editor-form" onSubmit={(event) => void save(event)}><h3>Account preferences</h3><p className="muted-copy">Your display name, time format, week start, and timezone are synced to your account. Sync status: {cloudPreferenceStatus === 'loading' ? 'connecting' : cloudPreferenceStatus === 'ready' ? 'online' : cloudPreferenceStatus === 'offline' ? 'using cached data' : 'error'}.</p><div className="form-grid"><Field label="Display name"><input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} /></Field><Field label="Time format"><select value={data.preferences.timeFormat} onChange={(e) => update({ preferences: { ...data.preferences, timeFormat: e.target.value as '12h' | '24h' } })}><option value="12h">12-hour (3:30 PM)</option><option value="24h">24-hour (15:30)</option></select></Field><Field label="First day of the week"><select value={data.preferences.firstDayOfWeek} onChange={(e) => update({ preferences: { ...data.preferences, firstDayOfWeek: Number(e.target.value) as 0 | 1 } })}><option value={1}>Monday</option><option value={0}>Sunday</option></select></Field><Field label="IANA timezone"><input value={data.preferences.timeZoneId} onChange={(e) => update({ preferences: { ...data.preferences, timeZoneId: e.target.value } })} placeholder="Asia/Manila" required /></Field></div><Button type="submit" disabled={savingPreferences}>{savingPreferences ? 'Saving preferences…' : 'Save preferences'}</Button></form></Card>
     <Card className="settings-card" padding="large"><h3>Backup and transfer</h3><p className="muted-copy">Export a versioned JSON backup or merge one from Android or another browser. Existing records and local preferences stay in place.</p><div className="form-actions"><Button variant="secondary" onClick={exportData}>Export application data</Button><label className="button button--secondary button--medium">Import JSON backup<input className="visually-hidden" type="file" accept="application/json,.json" onChange={(e) => { const file = e.target.files?.[0]; if (file) void readImport(file); e.currentTarget.value = '' }} /></label></div></Card>
@@ -577,7 +610,7 @@ function SettingsPage() {
 }
 
 function AssistantPage() {
-  return <div className="workspace-page"><Card className="assistant-notice" padding="large"><span className="assistant-icon"><Sparkles size={22} /></span><p className="eyebrow">STUDY ASSISTANT</p><h2>Study assistant is planned for the AI integration phase.</h2><p>AI features are not connected yet. This page does not generate answers or simulate an assistant. You can keep organizing courses, lessons, materials, and tasks in your local study library.</p><Link className="button button--secondary button--medium" to="/library">Open study library <ArrowRight size={15} /></Link></Card></div>
+  return <AssistantFeature />
 }
 
 function NotFound({ message = 'Try heading back to your workspace.' }: { message?: string }) {

@@ -2,13 +2,10 @@ import {
   BookOpen,
   CalendarDays,
   ChartNoAxesCombined,
-  Focus,
   Sparkles,
-  LayoutDashboard,
   Clock3,
   ListTodo,
   NotebookPen,
-  Settings,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -45,7 +42,7 @@ export const pageDetails: Record<string, { title: string; eyebrow: string }> = {
   '/tasks': { title: 'Tasks', eyebrow: 'Keep every next step in view' },
   '/library': { title: 'Study', eyebrow: 'Your courses and materials' },
   '/library/import': { title: 'Import material', eyebrow: 'Bring your notes into Overseer' },
-  '/assistant': { title: 'Study assistant', eyebrow: 'Learn with your course context' },
+  '/assistant': { title: 'Study assistant', eyebrow: 'AI study assistant' },
   '/focus': { title: 'Focus', eyebrow: 'One session at a time' },
   '/progress': { title: 'Progress', eyebrow: 'See how your work adds up' },
   '/settings': { title: 'Settings', eyebrow: 'Make Overseer yours' },
