@@ -2,9 +2,10 @@ import {
   BookOpen,
   CalendarDays,
   ChartNoAxesCombined,
-  CircleHelp,
   Focus,
+  Sparkles,
   LayoutDashboard,
+  Clock3,
   ListTodo,
   NotebookPen,
   Settings,
@@ -18,21 +19,23 @@ export type NavigationItem = {
 }
 
 export const primaryNavigation: NavigationItem[] = [
-  { label: 'Home', to: '/dashboard', icon: LayoutDashboard },
-  { label: 'Schedule', to: '/schedule', icon: CalendarDays },
-  { label: 'Study', to: '/library', icon: BookOpen },
-  { label: 'Focus', to: '/focus', icon: Focus },
-  { label: 'Progress', to: '/progress', icon: ChartNoAxesCombined },
+{ label: 'Study', to: '/library', icon: BookOpen },
+{ label: 'Study assistant', to: '/assistant', icon: Sparkles},
+  
+  
+  
 ]
 
 export const workspaceNavigation: NavigationItem[] = [
   { label: 'Day planner', to: '/day-planner', icon: NotebookPen },
+{ label: 'Schedule', to: '/schedule', icon: CalendarDays },
   { label: 'Tasks', to: '/tasks', icon: ListTodo },
-  { label: 'Study assistant', to: '/assistant', icon: CircleHelp },
+  
 ]
 
 export const settingsNavigation: NavigationItem[] = [
-  { label: 'Profile & settings', to: '/settings', icon: Settings },
+{ label: 'Focus', to: '/focus', icon: Clock3 },
+  { label: 'Progress', to: '/progress', icon: ChartNoAxesCombined },
 ]
 
 export const pageDetails: Record<string, { title: string; eyebrow: string }> = {
@@ -44,6 +47,6 @@ export const pageDetails: Record<string, { title: string; eyebrow: string }> = {
   '/library/import': { title: 'Import material', eyebrow: 'Bring your notes into Overseer' },
   '/assistant': { title: 'Study assistant', eyebrow: 'Learn with your course context' },
   '/focus': { title: 'Focus', eyebrow: 'One session at a time' },
-  '/progress': { title: 'Learning progress', eyebrow: 'See how your work adds up' },
-  '/settings': { title: 'Profile & settings', eyebrow: 'Make Overseer yours' },
+  '/progress': { title: 'Progress', eyebrow: 'See how your work adds up' },
+  '/settings': { title: 'Settings', eyebrow: 'Make Overseer yours' },
 }

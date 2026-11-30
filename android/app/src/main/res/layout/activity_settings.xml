@@ -6,41 +6,48 @@
     android:orientation="vertical"
     android:background="@color/overseer_white">
 
-    <LinearLayout
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:orientation="vertical"
-        android:padding="24dp">
+        android:fillViewport="true">
 
-        <EditText
-            android:id="@+id/settingsName"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="Display name" />
+            android:orientation="vertical"
+            android:padding="24dp">
 
-        <EditText
-            android:id="@+id/settingsTimezone"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:hint="IANA timezone" />
+            <EditText
+                android:id="@+id/settingsName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Display name" />
 
-        <Button
-            android:id="@+id/settingsSave"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="Save preferences" />
+            <EditText
+                android:id="@+id/settingsTimezone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:hint="IANA timezone" />
 
-        <Button
-            android:id="@+id/settingsSignOut"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="Sign out" />
+            <Button
+                android:id="@+id/settingsSave"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Save preferences" />
 
-    </LinearLayout>
+            <Button
+                android:id="@+id/settingsSignOut"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Sign out" />
+
+        </LinearLayout>
+
+    </ScrollView>
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/profileBottomNavigation"
