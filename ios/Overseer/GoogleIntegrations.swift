@@ -69,6 +69,7 @@ final class GoogleIntegrationsStore: NSObject, ObservableObject, ASWebAuthentica
     @Published private(set) var data: [GoogleIntegrationProvider: String] = [:]
     @Published private(set) var loading: Set<GoogleIntegrationProvider> = []
     @Published var message: String?
+    @Published private(set) var messageIsError = false
 
     private var functions: Functions? {
         guard FirebaseApp.app() != nil else { return nil }
@@ -80,6 +81,26 @@ final class GoogleIntegrationsStore: NSObject, ObservableObject, ASWebAuthentica
     }
     private var pending: (provider: GoogleIntegrationProvider, state: String, verifier: String)?
     private var webSession: ASWebAuthenticationSession?
+    private var authStateListener: AuthStateDidChangeListenerHandle?
+
+    override init() {
+        super.init()
+        guard FirebaseApp.app() != nil else { return }
+        authStateListener = Auth.auth().addStateDidChangeListener { [weak self] _, user in
+            let signedIn = user != nil
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                for provider in [GoogleIntegrationProvider.calendar, .classroom] {
+                    if signedIn {
+                        self.refreshStatus(for: provider)
+                    } else {
+                        self.connection[provider] = "Sign in to Overseer to connect Google services."
+                        self.data[provider] = nil
+                    }
+                }
+            }
+        }
+    }
 
     func refreshStatus(for provider: GoogleIntegrationProvider) {
         guard isSignedIn else {
@@ -98,13 +119,15 @@ final class GoogleIntegrationsStore: NSObject, ObservableObject, ASWebAuthentica
 
     func connect(_ provider: GoogleIntegrationProvider) {
         guard isSignedIn else {
-            message = "Sign in to Overseer before connecting a Google account."
+            setMessage("Sign in to Overseer before connecting a Google account.", isError: true)
             return
         }
         guard let verifier = NativeGoogleOAuth.verifier() else {
-            message = "Secure authorization could not be initialized. Please retry."
+            setMessage("Secure authorization could not be initialized. Please retry.", isError: true)
             return
         }
+        message = nil
+        messageIsError = false
         loading.insert(provider)
         call("beginNativeGoogleAuthorization", ["provider": provider.rawValue, "platform": "ios", "codeChallenge": NativeGoogleOAuth.challenge(verifier)]) { [weak self] result, error in
             guard let self else { return }
@@ -119,7 +142,7 @@ final class GoogleIntegrationsStore: NSObject, ObservableObject, ASWebAuthentica
                   redirectURL.query == nil, redirectURL.port == nil || redirectURL.port == 443,
                   let authURL = URL(string: authorization), authURL.scheme == "https", authURL.host == "accounts.google.com",
                   authURL.user == nil, let authComponents = URLComponents(url: authURL, resolvingAgainstBaseURL: false) else {
-                self.message = "Google authorization is not configured for this iOS app."
+                self.setMessage("Google authorization is not configured for this iOS app.", isError: true)
                 return
             }
             let authItems = authComponents.queryItems ?? []
@@ -131,7 +154,7 @@ final class GoogleIntegrationsStore: NSObject, ObservableObject, ASWebAuthentica
                   uniqueQuery("code_challenge") == NativeGoogleOAuth.challenge(verifier),
                   uniqueQuery("code_challenge_method") == "S256",
                   uniqueQuery("redirect_uri") == redirect else {
-                self.message = "Google authorization response did not match the requested security parameters."
+                self.setMessage("Google authorization response did not match the requested security parameters.", isError: true)
                 return
             }
             self.pending = (provider, state, verifier)
@@ -167,18 +190,18 @@ final class GoogleIntegrationsStore: NSObject, ObservableObject, ASWebAuthentica
             guard let self else { return }
             self.loading.remove(attempt.provider)
             guard error == nil else {
-                self.message = "Google could not complete the connection. Start a new attempt."
+                self.setMessage("Google could not complete the connection. Start a new attempt.", isError: true)
                 return
             }
             let account = (result as? [String: Any])?["accountEmail"] as? String
-            self.message = account.map { "\(attempt.provider.title) connected for \($0)." } ?? "\(attempt.provider.title) connected."
+            self.setMessage(account.map { "\(attempt.provider.title) connected for \($0)." } ?? "\(attempt.provider.title) connected.", isError: false)
             self.refreshStatus(for: attempt.provider)
         }
         webSession = nil
     }
 
     func load(_ provider: GoogleIntegrationProvider) {
-        guard isSignedIn else { message = "Sign in to Overseer to load Google data."; return }
+        guard isSignedIn else { setMessage("Sign in to Overseer to load Google data.", isError: true); return }
         loading.insert(provider)
         var args: [String: Any] = [:]
         if provider == .calendar {
@@ -199,7 +222,7 @@ final class GoogleIntegrationsStore: NSObject, ObservableObject, ASWebAuthentica
     func disconnect(_ provider: GoogleIntegrationProvider) {
         call("disconnectGoogleIntegration", ["provider": provider.rawValue]) { [weak self] _, error in
             guard let self else { return }
-            self.message = error == nil ? "\(provider.title) disconnected from Overseer." : "Could not disconnect. Please retry."
+            self.setMessage(error == nil ? "\(provider.title) disconnected from Overseer." : "Could not disconnect. Please retry.", isError: error != nil)
             self.refreshStatus(for: provider)
         }
     }
@@ -213,7 +236,12 @@ final class GoogleIntegrationsStore: NSObject, ObservableObject, ASWebAuthentica
         pending = nil
         webSession = nil
         loading.remove(provider)
+        setMessage(text, isError: true)
+    }
+
+    private func setMessage(_ text: String, isError: Bool) {
         message = text
+        messageIsError = isError
     }
 
     private func render(_ result: Any, provider: GoogleIntegrationProvider) -> String {
@@ -263,21 +291,40 @@ struct GoogleIntegrationPanel: View {
     var body: some View {
         SurfaceCard {
             VStack(alignment: .leading, spacing: 10) {
-                Text(provider.title).font(.headline).foregroundStyle(OverseerColor.navy)
-                Text(integrations.connection[provider] ?? "Checking connection…")
-                    .font(.caption).foregroundStyle(OverseerColor.muted)
-                if integrations.loading.contains(provider) { ProgressView() }
-                HStack {
-                    Button("Connect / Reconnect") { integrations.connect(provider) }
-                    Button("Refresh") { integrations.load(provider) }
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: "person.crop.circle.badge.checkmark")
+                        .font(.title2).foregroundStyle(OverseerColor.navy)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(provider.title).font(.headline).foregroundStyle(OverseerColor.navy)
+                        Text(integrations.connection[provider] ?? "Checking connection…")
+                            .font(.caption).foregroundStyle(OverseerColor.muted)
+                    }
+                    Spacer(minLength: 0)
+                    if integrations.loading.contains(provider) { ProgressView().tint(OverseerColor.navy) }
+                }
+                Button {
+                    integrations.connect(provider)
+                } label: {
+                    Label("Connect Google Account", systemImage: "link")
+                        .font(.subheadline.bold())
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .foregroundStyle(OverseerColor.navy)
+                        .background(OverseerColor.lime, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .disabled(integrations.loading.contains(provider))
+                HStack(spacing: 16) {
+                    Button("Refresh status") { integrations.refreshStatus(for: provider) }
+                    Button("Load data") { integrations.load(provider) }
+                    Button("Disconnect") { integrations.disconnect(provider) }
+                        .foregroundStyle(.red)
                 }.font(.caption.bold())
-                Button("Disconnect") { integrations.disconnect(provider) }
-                    .font(.caption).foregroundStyle(.red)
                 if let data = integrations.data[provider] {
                     Text(data).font(.system(.caption2, design: .monospaced)).textSelection(.enabled).lineLimit(18)
                 }
                 if let message = integrations.message {
-                    Text(message).font(.caption).foregroundStyle(OverseerColor.muted)
+                    Text(message).font(.caption).foregroundStyle(integrations.messageIsError ? .red : OverseerColor.muted)
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
         }.onAppear { integrations.refreshStatus(for: provider) }

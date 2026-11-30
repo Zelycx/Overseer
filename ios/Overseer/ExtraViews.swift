@@ -76,7 +76,101 @@ struct AssistantView: View {
 }
 
 struct SettingsView: View {
-    var body: some View { PlaceholderScreen(icon: "gearshape", title: "Settings", message: "Account preferences and sync settings are not connected yet.").navigationTitle("Settings") }
+    @EnvironmentObject private var authentication: AccountAuthenticationStore
+    @State private var email = ""
+    @State private var password = ""
+    @State private var creatingAccount = false
+
+    var body: some View {
+        PageBackground {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Account").font(.largeTitle.bold()).foregroundStyle(OverseerColor.navy)
+                Text("Sign in to connect Google services.").font(.subheadline).foregroundStyle(OverseerColor.muted)
+            }
+
+            if authentication.isLoading {
+                SurfaceCard { ProgressView("Checking account…").frame(maxWidth: .infinity, alignment: .leading) }
+            } else if let user = authentication.user {
+                SurfaceCard {
+                    VStack(alignment: .leading, spacing: 16) {
+                        Label("Signed in", systemImage: "checkmark.circle.fill")
+                            .font(.headline).foregroundStyle(OverseerColor.navy)
+                        if let name = user.displayName, !name.isEmpty {
+                            Text(name).font(.title3.bold()).foregroundStyle(OverseerColor.navy)
+                        }
+                        Text(user.email ?? "Firebase account")
+                            .font(.subheadline).foregroundStyle(OverseerColor.muted)
+                        Button {
+                            authentication.signOut()
+                        } label: {
+                            Label("Sign Out", systemImage: "rectangle.portrait.and.arrow.right")
+                                .font(.subheadline.bold()).frame(maxWidth: .infinity).padding(.vertical, 12)
+                                .foregroundStyle(.white).background(OverseerColor.navy, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                        }.buttonStyle(.plain).disabled(authentication.isWorking)
+                        if let error = authentication.error {
+                            Text(error).font(.caption).foregroundStyle(.red)
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } else {
+                SurfaceCard {
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text(creatingAccount ? "Create your account" : "Sign in to Overseer")
+                            .font(.headline).foregroundStyle(OverseerColor.navy)
+                        Button {
+                            authentication.signInWithGoogle()
+                        } label: {
+                            Label("Continue with Google", systemImage: "g.circle.fill")
+                                .font(.subheadline.bold()).frame(maxWidth: .infinity).padding(.vertical, 12)
+                                .foregroundStyle(OverseerColor.navy)
+                                .background(.white, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(OverseerColor.border, lineWidth: 1))
+                        }.buttonStyle(.plain).disabled(authentication.isWorking || !authentication.isAvailable)
+                        HStack(spacing: 12) {
+                            Rectangle().fill(OverseerColor.border).frame(height: 1)
+                            Text("OR CONTINUE WITH EMAIL").font(.caption2.bold()).foregroundStyle(OverseerColor.muted).fixedSize()
+                            Rectangle().fill(OverseerColor.border).frame(height: 1)
+                        }
+                        TextField("Email address", text: $email)
+                            .keyboardType(.emailAddress).textContentType(.emailAddress)
+                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                            .padding(12).background(OverseerColor.background, in: RoundedRectangle(cornerRadius: 12))
+                        SecureField("Password (at least 6 characters)", text: $password)
+                            .textContentType(creatingAccount ? .newPassword : .password)
+                            .padding(12).background(OverseerColor.background, in: RoundedRectangle(cornerRadius: 12))
+
+                        Button {
+                            if creatingAccount {
+                                authentication.createAccount(email: email, password: password)
+                            } else {
+                                authentication.signIn(email: email, password: password)
+                            }
+                        } label: {
+                            HStack {
+                                if authentication.isWorking { ProgressView().tint(OverseerColor.navy) }
+                                Text(creatingAccount ? "Create Account" : "Sign In").font(.subheadline.bold())
+                            }.frame(maxWidth: .infinity).padding(.vertical, 12)
+                                .foregroundStyle(OverseerColor.navy)
+                                .background(OverseerColor.lime, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                        }.buttonStyle(.plain).disabled(authentication.isWorking || !authentication.isAvailable)
+
+                        Button {
+                            creatingAccount.toggle()
+                            authentication.clearError()
+                        } label: {
+                            Text(creatingAccount ? "Already have an account? Sign In" : "New to Overseer? Create Account")
+                                .font(.subheadline.weight(.semibold)).foregroundStyle(OverseerColor.navy)
+                                .frame(maxWidth: .infinity).padding(.vertical, 5)
+                        }.buttonStyle(.plain).disabled(authentication.isWorking)
+
+                        if let error = authentication.error {
+                            Text(error).font(.caption).foregroundStyle(.red)
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }.navigationTitle("Settings")
+    }
 }
 
 struct ImportMaterialView: View {

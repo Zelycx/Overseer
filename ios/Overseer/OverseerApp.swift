@@ -1,10 +1,12 @@
 import SwiftUI
 import FirebaseCore
+import GoogleSignIn
 
 @main
 struct OverseerApp: App {
     @StateObject private var store = AppStore()
     @StateObject private var googleIntegrations = GoogleIntegrationsStore()
+    @StateObject private var accountAuthentication = AccountAuthenticationStore()
 
     init() {
         guard FirebaseApp.app() == nil,
@@ -17,8 +19,12 @@ struct OverseerApp: App {
             RootTabView()
                 .environmentObject(store)
                 .environmentObject(googleIntegrations)
+                .environmentObject(accountAuthentication)
                 .tint(OverseerColor.navy)
-                .onOpenURL { googleIntegrations.handleCallback($0) }
+                .onOpenURL { url in
+                    _ = GIDSignIn.sharedInstance.handle(url)
+                    googleIntegrations.handleCallback(url)
+                }
         }
     }
 }
