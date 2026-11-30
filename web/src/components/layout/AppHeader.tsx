@@ -31,6 +31,8 @@ export default function AppHeader({ onMenuClick, onCommandClick: _onCommandClick
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const { user, signOut, actionInProgress } = useAuth()
+  console.log('Firebase user:', user)
+console.log('Firebase photoURL:', user?.photoURL)
   const { data } = useAppData()
   const online = useOnlineStatus()
   const displayName = user?.displayName?.trim() || data.preferences.displayName?.trim() || ''
@@ -68,10 +70,24 @@ export default function AppHeader({ onMenuClick, onCommandClick: _onCommandClick
           <span>{online ? 'Online' : 'Offline'}</span>
         </div>
 
-        <Link to="/settings" className="profile-button" aria-label="Open settings">
-                <span className="profile-avatar">{displayName ? displayName.slice(0, 2).toUpperCase() : <CircleUserRound size={17} aria-hidden="true" />}</span>
-          <span className="profile-name">{displayName || 'Settings'}</span>
-        </Link>
+       <Link to="/settings" className="profile-button" aria-label="Open settings">
+  <span className="profile-avatar">
+    {user?.photoURL ? (
+<img
+  src={user.photoURL}
+  alt="Profile picture"
+  onError={(e) => {
+    console.error("Profile picture failed to load:", user.photoURL)
+    e.currentTarget.style.display = "none"
+  }}
+/>    ) : (
+      displayName
+        ? displayName.slice(0, 2).toUpperCase()
+        : <CircleUserRound size={17} aria-hidden="true" />
+    )}
+  </span>
+  <span className="profile-name">{displayName || 'Settings'}</span>
+</Link>
         <button className="icon-button" type="button" onClick={() => void handleSignOut()} disabled={actionInProgress} aria-label="Sign out" title="Sign out">
           <LogOut size={17} />
         </button>

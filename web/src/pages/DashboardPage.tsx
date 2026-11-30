@@ -58,7 +58,6 @@ return (
           {greeting}{displayName && `, ${displayName}`}{' '}
           <span className="greeting-star">✳</span>
         </h2>
-        <p className="dashboard-subtitle">Here’s a little space to make progress.</p>
       </div>
       <ButtonLink to="/day-planner" variant="secondary">
         <NotebookPen size={16} /> Plan my day
@@ -69,8 +68,7 @@ return (
     <div className="dashboard-grid dashboard-grid--balanced">
       <section className="dashboard-section">
         <SectionHeading
-  title="Coming up"
-  detail="Your schedule for today"
+  title ="Your schedule for today"
   icon={
 <Link to="/schedule?new=1" className="section-heading__icon-link" aria-label="Add schedule event">      <CalendarDays size={20} />
     </Link>
@@ -97,8 +95,7 @@ return (
 
       <section className="dashboard-section">
       <SectionHeading
-  title="Your priorities"
-  detail={`${pending.length} pending · ${completed.length} completed`}
+  title={`${pending.length} pending · ${completed.length} completed`}
   icon={
 <Link to="/tasks?new=1" className="section-heading__icon-link" aria-label="Create task">      <ListChecks size={20} />
     </Link>
@@ -144,8 +141,7 @@ return (
     <div className="dashboard-grid dashboard-grid--balanced">
       <section className="dashboard-section">
         <SectionHeading
-  title="Upcoming events"
-  detail="Your next scheduled events"
+  title="Your next scheduled events"
   icon={
 <Link to="/schedule?new=1" className="section-heading__icon-link" aria-label="Add schedule event">      <CalendarDays size={20} />
     </Link>
@@ -175,7 +171,6 @@ return (
       <section className="dashboard-section courses-section">
        <SectionHeading
   title="Pick up where you left off"
-  detail="A little progress goes a long way"
   icon={
 <Link to="/library/import" className="section-heading__icon-link" aria-label="Add study material">      <BookOpen size={20} />
     </Link>
