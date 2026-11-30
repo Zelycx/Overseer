@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, Clock3, Flame, ListChecks, MoreHorizontal, NotebookPen, Plus, Sparkles, Target } from 'lucide-react'
+import { BookOpen, CalendarDays, Clock3, ListChecks, MoreHorizontal, NotebookPen, Sparkles } from 'lucide-react'
 import { motion } from 'motion/react'
 import { Link } from 'react-router-dom'
 import { useAppData } from '../app/AppDataContext'
@@ -21,13 +21,7 @@ export default function DashboardPage() {
   const todayEvents = data.events.filter((event) => eventOccursOnDate(event, today)).sort((a, b) => a.startTime.localeCompare(b.startTime))
   const upcoming = todayEvents.filter((event) => event.endTime > `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`)
   const pending = data.tasks.filter((task) => !task.completed).sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'))
-  const dueToday = pending.filter((task) => task.dueDate === today)
   const completed = data.tasks.filter((task) => task.completed)
-  const todayBlocks = data.plannerBlocks.filter((block) => block.date === today)
-  const plannedMinutes = [...todayEvents, ...todayBlocks].reduce((sum, item) => {
-    const [sh, sm] = item.startTime.split(':').map(Number); const [eh, em] = item.endTime.split(':').map(Number)
-    return sum + Math.max(0, ((eh ?? 0) * 60 + (em ?? 0)) - ((sh ?? 0) * 60 + (sm ?? 0)))
-  }, 0)
   const todayFocusSeconds = data.focusSessions.filter((session) => session.mode === 'focus' && localDateKey(new Date(session.startedAt)) === today).reduce((sum, session) => sum + session.durationSeconds, 0)
   const totalFocusSeconds = data.focusSessions.filter((session) => session.mode === 'focus').reduce((sum, session) => sum + session.durationSeconds, 0)
   const nextDays = Array.from({ length: 61 }, (_, index) => addDays(today, index))
@@ -210,17 +204,18 @@ return (
           ))}
         </div>
         {courses.length === 0 && (
-  <Link to="/library" className="dashboard-card-link">
-    <Card padding="small">
-      <div className="empty-tasks-content">
-        <p className="empty-copy">Create your first course in the study library by clicking the icon.</p>
-        <Link to="/assistant" className="callout-icon" aria-label="Open study assistant">
-          <Sparkles size={24} />
-        </Link>
-      </div>
-    </Card>
-  </Link>
-)}
+  <>
+    <Link to="/library" className="dashboard-card-link">
+      <Card padding="small">
+        <div className="empty-tasks-content">
+          <p className="empty-copy">Create your first course in the study library by clicking the icon.</p>
+        </div>
+      </Card>
+    </Link>
+    <Link to="/assistant" className="callout-icon" aria-label="Open study assistant">
+      <Sparkles size={24} />
+    </Link>
+  </>}
       </section>
     </div>
 

@@ -35,7 +35,10 @@ export const googleWorker = {
   },
   classroom(cursor?: string | null) {
     const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''
-    return request<{ courses: Array<{ course: { id?: string; name?: string; section?: string; room?: string; courseState?: string }; courseWork: Array<{ id?: string; title?: string; dueDate?: { year?: number; month?: number; day?: number }; state?: string }>; announcements: Array<{ id?: string; text?: string; creationTime?: string }> }>; pagination?: { hasMore: boolean; nextCursor: string | null; complete?: boolean }; error?: { code: string; message: string; retryable: boolean } }>(`/v1/google/classroom/courses${query}`)
+    return request<{ courses: Array<{ course: { id?: string; name?: string; section?: string; room?: string; courseState?: string }; courseWork: Array<{ id?: string; title?: string; description?: string; dueDate?: { year?: number; month?: number; day?: number }; dueTime?: { hours?: number; minutes?: number }; state?: string; alternateLink?: string }>; announcements: Array<{ id?: string; text?: string; creationTime?: string }> }>; pagination?: { hasMore: boolean; nextCursor: string | null; complete?: boolean }; error?: { code: string; message: string; retryable: boolean } }>(`/v1/google/classroom/courses${query}`)
+  },
+  classroomSubmissions(items: Array<{ courseId: string; courseWorkId: string }>) {
+    return request<{ submissions: Array<{ courseId: string; courseWorkId: string; id?: string; state?: string; late?: boolean; updateTime?: string }>; error?: { code: string; message: string; retryable: boolean } }>('/v1/google/classroom/submissions', { method: 'POST', body: JSON.stringify({ items }) })
   },
   disconnect(provider: 'calendar' | 'classroom') {
     return request<{ disconnected: boolean }>(`/v1/google/${provider}`, { method: 'DELETE' })

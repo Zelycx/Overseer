@@ -73,7 +73,9 @@ describe('bounded resumable provider pagination', () => {
     const secondPage = await loadProviderPage(bindings, 'page-user', 'classroom', 'classroom|active-courses', cursor)
     const second = secondPage.body as any
     expect(second.pagination.hasMore).toBe(false)
-    expect(apiCalls).toBe(44)
+    // Second page: the requeued courses page (1) + the 19 still-pending course
+    // tasks + 3 tasks for the newly listed course = 23 further calls.
+    expect(apiCalls).toBe(65)
   })
 
   it('continues Calendar event pages with the same date range and yields each event once', async () => {
@@ -138,14 +140,15 @@ describe('bounded resumable provider pagination', () => {
       pageCalls++
       if (url.includes('/courses?')) return Response.json({ courses: [{ id: 'c1' }] })
       if (url.includes('/courseWorkMaterials')) return Response.json({ courseWorkMaterial: [] })
-      if (pageCalls === 3) return new Response('expired', { status: 401 })
+      if (url.includes('/courseWork')) return Response.json({ courseWork: [] })
+      if (pageCalls === 4) return new Response('expired', { status: 401 })
       return Response.json({ announcements: [{ id: 'a1' }] })
     }))
     const result = await loadProviderPage(bindings, 'page-user', 'classroom', 'classroom|active-courses', null)
     expect((result.body as any).pagination.hasMore).toBe(false)
     expect((result.body as any).courses[0].announcements.map((row: any) => row.id)).toEqual(['a1'])
     expect(refreshes).toBe(2)
-    expect(pageCalls).toBe(4)
+    expect(pageCalls).toBe(5)
   })
 
   it('returns earlier results and an encrypted continuation after a later page returns 503', async () => {
@@ -157,6 +160,7 @@ describe('bounded resumable provider pagination', () => {
       if (url.includes('oauth2.googleapis.com/token')) return Response.json({ access_token: 'short-lived-access', scope: SCOPES.classroom.join(' ') })
       if (url.includes('/courses?')) return Response.json({ courses: [{ id: 'c1', name: 'Course' }] })
       if (url.includes('/courseWorkMaterials')) return Response.json({ courseWorkMaterial: [{ id: 'material-1', title: 'Earlier result' }] })
+      if (url.includes('/courseWork')) return Response.json({ courseWork: [] })
       if (fail) { fail = false; failedUrl = url; return new Response('transient upstream failure', { status: 503 }) }
       return Response.json({ announcements: [{ id: 'announcement-1', text: 'Recovered page' }] })
     }))

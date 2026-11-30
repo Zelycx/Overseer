@@ -51,9 +51,28 @@ export function createEmptyData(): AppData {
       reducedMotion: false,
       sidebarCollapsed: false,
     },
+    timerPreferences: {
+  focusDurationSeconds: 25 * 60,
+  shortBreakDurationSeconds: 5 * 60,
+  longBreakDurationSeconds: 15 * 60,
+},
     courses: [], lessons: [], materials: [], tasks: [], events: [], plannerBlocks: [], focusSessions: [],
-    focusTimer: { status: 'idle', mode: 'focus', durationSeconds: 25 * 60, remainingSeconds: 25 * 60, startedAt: null, segmentStartedAt: null, elapsedSeconds: 0, endsAt: null, courseId: null, taskId: null },
-  }
+    focusTimer: {
+  status: 'idle',
+  mode: 'focus',
+  durationSeconds: 25 * 60,
+  remainingSeconds: 25 * 60,
+  startedAt: null,
+  segmentStartedAt: null,
+  elapsedSeconds: 0,
+  endsAt: null,
+  generation: 0,
+  writeGeneration: 0,
+  runId: null,
+  courseId: null,
+  taskId: null,
+},
+}
 }
 
 export function createSeedData(now = new Date()): AppData {
@@ -112,6 +131,15 @@ export function validateAppData(value: unknown): value is AppData {
   if (!blocks.every((row) => validDateKey(row.date) && validTime(row.startTime) && validTime(row.endTime) && String(row.endTime) > String(row.startTime))) return false
   const allIds = [...courses, ...lessons, ...materials, ...tasks, ...events, ...blocks, ...sessions].map((row) => row.id)
   if (new Set(allIds).size !== allIds.length) return false
+  if (
+  !data.timerPreferences ||
+  !Number.isInteger(data.timerPreferences.focusDurationSeconds) ||
+  data.timerPreferences.focusDurationSeconds <= 0 ||
+  !Number.isInteger(data.timerPreferences.shortBreakDurationSeconds) ||
+  data.timerPreferences.shortBreakDurationSeconds <= 0 ||
+  !Number.isInteger(data.timerPreferences.longBreakDurationSeconds) ||
+  data.timerPreferences.longBreakDurationSeconds <= 0
+) return false
   if (!data.focusTimer || !['idle', 'running', 'paused'].includes(data.focusTimer.status) || !['focus','shortBreak','longBreak'].includes(data.focusTimer.mode) || !Number.isFinite(data.focusTimer.durationSeconds) || !Number.isFinite(data.focusTimer.remainingSeconds) || !Number.isFinite(data.focusTimer.elapsedSeconds ?? 0) || !optionalId(data.focusTimer as unknown as Record<string, unknown>, 'courseId') || !optionalId(data.focusTimer as unknown as Record<string, unknown>, 'taskId') || !(data.focusTimer.endsAt === null || Number.isFinite(data.focusTimer.endsAt)) || !optionalId(data.focusTimer as unknown as Record<string, unknown>, 'startedAt') || !(data.focusTimer.segmentStartedAt === undefined || optionalId(data.focusTimer as unknown as Record<string, unknown>, 'segmentStartedAt'))) return false
   return true
 }
@@ -130,6 +158,11 @@ function migrateAppData(value: AppData): AppData {
   const density = value.preferences?.density === 'compact' ? 'compact' : 'comfortable'
   return {
     ...value,
+    timerPreferences: {
+  focusDurationSeconds: value.timerPreferences?.focusDurationSeconds ?? 25 * 60,
+  shortBreakDurationSeconds: value.timerPreferences?.shortBreakDurationSeconds ?? 5 * 60,
+  longBreakDurationSeconds: value.timerPreferences?.longBreakDurationSeconds ?? 15 * 60,
+},
     preferences: {
       ...value.preferences,
       appearancePreset: preset,

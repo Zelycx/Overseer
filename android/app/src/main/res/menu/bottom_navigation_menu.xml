@@ -17,6 +17,11 @@
         android:title="Study" />
 
     <item
+        android:id="@+id/nav_assistant"
+        android:icon="@drawable/ic_book_open"
+        android:title="Assistant" />
+
+    <item
         android:id="@+id/nav_focus"
         android:icon="@drawable/ic_focus"
         android:title="Focus" />

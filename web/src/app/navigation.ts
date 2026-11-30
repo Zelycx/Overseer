@@ -2,13 +2,10 @@ import {
   BookOpen,
   CalendarDays,
   ChartNoAxesCombined,
-  Focus,
   Sparkles,
-  LayoutDashboard,
   Clock3,
   ListTodo,
   NotebookPen,
-  Settings,
   type LucideIcon,
 } from 'lucide-react'
 

@@ -2,6 +2,7 @@ import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app'
 import { connectAuthEmulator, getAuth, type Auth } from 'firebase/auth'
 import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase/firestore'
 import { connectFunctionsEmulator, getFunctions, type Functions } from 'firebase/functions'
+import { initializeAppCheckIfConfigured } from './appCheck'
 import {
   initializeIfConfigured,
   requireFirebaseConfiguration,
@@ -33,6 +34,16 @@ function initializeFirebase(configuration: FirebaseClientConfiguration): void {
   firebaseAuth = getAuth(app)
   firestore = getFirestore(app)
   functions = getFunctions(app)
+
+  // App Check activation. Development builds use the Firebase App Check debug
+  // provider (token generated at runtime, never committed). Production uses the
+  // reCAPTCHA Enterprise provider and only activates when the public, non-secret
+  // site key is configured. Enforcement is never weakened here; Firebase AI
+  // Logic attaches App Check tokens to AI requests automatically.
+  initializeAppCheckIfConfigured(app, import.meta.env.VITE_FIREBASE_APPCHECK_RECAPTCHA_ENTERPRISE_SITE_KEY, {
+    useEmulators: configuration.useEmulators,
+    development: import.meta.env.DEV,
+  })
 
   if (configuration.useEmulators) {
     // Vite can reevaluate this module during HMR while Firebase retains its app singleton.

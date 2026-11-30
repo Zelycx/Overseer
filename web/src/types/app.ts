@@ -118,12 +118,22 @@ export interface FocusTimer {
   segmentStartedAt: string | null
   elapsedSeconds: number
   endsAt: number | null
+  generation: number
+  writeGeneration: number
+  runId: string | null
   courseId: string | null
   taskId: string | null
 }
 
+export interface TimerPreferences {
+  focusDurationSeconds: number
+  shortBreakDurationSeconds: number
+  longBreakDurationSeconds: number
+}
+
 export interface AppData {
   preferences: UserPreferences
+  timerPreferences: TimerPreferences
   courses: Course[]
   lessons: Lesson[]
   materials: StudyMaterial[]

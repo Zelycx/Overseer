@@ -667,7 +667,12 @@ service cloud.firestore {
       }
 
       match /settings/timerPreferences {
-        allow get: if owns(uid) && validTimerPreferences(resource.data);
+        // Inside match /settings/timerPreferences
+allow get: if owns(uid)
+  && (
+    !exists(/databases/$(database)/documents/users/$(uid)/settings/timerPreferences)
+    || validTimerPreferences(resource.data)
+  );
         allow list: if false;
         allow create: if owns(uid)
           && validTimerPreferences(request.resource.data)
@@ -684,7 +689,12 @@ service cloud.firestore {
       }
 
       match /settings/focusTimer {
-        allow get: if owns(uid) && validActiveTimer(resource.data);
+        // Inside match /settings/focusTimer
+allow get: if owns(uid)
+  && (
+    !exists(/databases/$(database)/documents/users/$(uid)/settings/focusTimer)
+    || validActiveTimer(resource.data)
+  );
         allow list: if false;
         allow create: if owns(uid)
           && validActiveTimer(request.resource.data)

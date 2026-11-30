@@ -1,4 +1,4 @@
-import { CircleUserRound, Command, LogOut, Menu, Plus, Wifi, WifiOff, X } from 'lucide-react'
+import { CircleUserRound, LogOut, Menu, Wifi, WifiOff, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { pageDetails } from '../../app/navigation'
@@ -27,7 +27,7 @@ function useOnlineStatus() {
   return online
 }
 
-export default function AppHeader({ onMenuClick, onCommandClick, menuOpen }: AppHeaderProps) {
+export default function AppHeader({ onMenuClick, onCommandClick: _onCommandClick, menuOpen }: AppHeaderProps) {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const { user, signOut, actionInProgress } = useAuth()
@@ -36,7 +36,6 @@ console.log('Firebase photoURL:', user?.photoURL)
   const { data } = useAppData()
   const online = useOnlineStatus()
   const displayName = user?.displayName?.trim() || data.preferences.displayName?.trim() || ''
-  const shortcutLabel = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
   const detail = pageDetails[pathname] ?? (pathname.startsWith('/courses/')
     ? { title: 'Course details', eyebrow: 'Your study library' }
     : pathname.startsWith('/lessons/')
