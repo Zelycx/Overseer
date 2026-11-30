@@ -603,6 +603,9 @@ export async function loadProviderPage(env: Env, uid: string, provider: Provider
 
         const id = encodeURIComponent(course.id)
 
+        // Coursework (assignments). Requires classroom.coursework.me.readonly on the connected token;
+        // if the scope is missing Google returns 403 and this page is reported as a page error, not fabricated.
+        state.tasks.push(makeTask('courseWork', `${course.id}:courseWork`, 'courseWork', `https://classroom.googleapis.com/v1/courses/${id}/courseWork?pageSize=100`, { course }))
         state.tasks.push(makeTask('courseWorkMaterials', `${course.id}:courseWorkMaterials`, 'courseWorkMaterial', `https://classroom.googleapis.com/v1/courses/${id}/courseWorkMaterials?pageSize=100`, { course }))
         state.tasks.push(makeTask('announcements', `${course.id}:announcements`, 'announcements', `https://classroom.googleapis.com/v1/courses/${id}/announcements?pageSize=100`, { course }))
       }
@@ -726,6 +729,87 @@ export async function pages(url: string, accessToken: string, listKey = 'items',
 
 }
 
+/**
+ * Read-only student submission lookup for an explicit, client-selected set of
+ * coursework items. The web client already has the course/coursework metadata
+ * from `/v1/google/classroom/courses`, so this route returns only minimal
+ * submission state and avoids one oversized pagination cursor per coursework.
+ */
+const MAX_SUBMISSION_ITEMS = 40
+
+type SubmissionItem = { courseId: string; courseWorkId: string }
+
+export function submissionItems(data: Record<string, unknown>): SubmissionItem[] {
+  if (!Array.isArray(data.items) || data.items.length === 0) throw new Response('At least one coursework item is required.', { status: 400 })
+  if (data.items.length > MAX_SUBMISSION_ITEMS) throw new Response(`At most ${MAX_SUBMISSION_ITEMS} coursework items are allowed per request.`, { status: 400 })
+
+  const seen = new Set<string>()
+  const items: SubmissionItem[] = []
+  for (const raw of data.items) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Response('Coursework items must be objects.', { status: 400 })
+    const item = raw as Record<string, unknown>
+    if (typeof item.courseId !== 'string' || !/^[A-Za-z0-9_-]{1,200}$/.test(item.courseId)) throw new Response('A valid courseId is required.', { status: 400 })
+    if (typeof item.courseWorkId !== 'string' || !/^[A-Za-z0-9_-]{1,200}$/.test(item.courseWorkId)) throw new Response('A valid courseWorkId is required.', { status: 400 })
+    const key = `${item.courseId}:${item.courseWorkId}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    items.push({ courseId: item.courseId, courseWorkId: item.courseWorkId })
+  }
+  if (items.length === 0) throw new Response('At least one unique coursework item is required.', { status: 400 })
+  return items
+}
+
+const COURSEWORK_SCOPE = 'https://www.googleapis.com/auth/classroom.coursework.me.readonly'
+
+export async function loadStudentSubmissions(env: Env, uid: string, items: SubmissionItem[]) {
+  const submissions: Array<{ courseId: string; courseWorkId: string; id?: string; state: string; late: boolean; updateTime?: string }> = []
+  let failure: PageFailure | undefined
+
+  const credential = await env.DB.prepare('SELECT granted_scopes FROM google_credentials WHERE firebase_uid=? AND provider=?').bind(uid, 'classroom').first<{ granted_scopes: string }>()
+  if (!credential) {
+    return { body: { submissions, error: { code: 'GOOGLE_REAUTH_REQUIRED', message: 'Google Classroom is not connected. Connect it in Overseer Settings.', retryable: false } }, status: 409 }
+  }
+  if (!credential.granted_scopes.split(/\s+/).filter(Boolean).includes(COURSEWORK_SCOPE)) {
+    return { body: { submissions, error: { code: 'GOOGLE_CLASSROOM_SCOPE_REQUIRED', message: 'Google Classroom submissions require read-only coursework access. Reconnect Google Classroom in Overseer and grant the requested permission.', retryable: false } }, status: 403 }
+  }
+
+  let accessToken: string | undefined
+  try { accessToken = await freshAccessToken(env, uid, 'classroom') }
+  catch (error) { failure = failureFor(error) }
+
+  if (accessToken) {
+    for (const item of items) {
+      const url = `https://classroom.googleapis.com/v1/courses/${encodeURIComponent(item.courseId)}/courseWork/${encodeURIComponent(item.courseWorkId)}/studentSubmissions?userId=me&pageSize=10`
+      let data: Record<string, unknown>
+      try { data = await googlePage(url, accessToken) }
+      catch (error) {
+        const current = failureFor(error)
+        if (current.code === 'GOOGLE_PERMISSION_DENIED') {
+          failure = { code: 'GOOGLE_CLASSROOM_SCOPE_REQUIRED', message: 'Google Classroom submissions require read-only coursework access. Reconnect Google Classroom in Overseer and grant the requested permission.', retryable: false, status: 403 }
+          break
+        }
+        failure ??= current
+        continue
+      }
+
+      const rows = entries(data.studentSubmissions)
+      const latest = [...rows].sort((a, b) => String(b.updateTime ?? '').localeCompare(String(a.updateTime ?? '')))[0]
+      if (!latest || typeof latest.state !== 'string') continue
+      submissions.push({
+        courseId: item.courseId,
+        courseWorkId: item.courseWorkId,
+        ...(typeof latest.id === 'string' ? { id: latest.id } : {}),
+        state: latest.state,
+        late: latest.late === true,
+        ...(typeof latest.updateTime === 'string' ? { updateTime: latest.updateTime } : {}),
+      })
+    }
+  }
+
+  const body = { submissions, ...(failure ? { error: { code: failure.code, message: failure.message, retryable: failure.retryable } } : {}) }
+  return { body, status: failure ? (submissions.length ? 206 : failure.status) : 200 }
+}
+
 async function api(request: Request, env: Env, uid: string, provider: Provider) {
 
   if (request.method === 'GET' && request.url.includes('/status')) {
@@ -825,6 +909,18 @@ export default {
       else if (path === '/v1/google/native/android/authorize' && request.method === 'POST') response = await begin(request, env, 'android')
 
       else if (path === '/v1/google/native/android/complete' && request.method === 'POST') response = await completeNative(request, env)
+
+      else if (path === '/v1/google/classroom/submissions' && request.method === 'POST') {
+
+        const uid = await authenticated(request, env)
+
+        const items = submissionItems(await body(request))
+
+        const result = await loadStudentSubmissions(env, uid, items)
+
+        response = json(result.body, result.status)
+
+      }
 
       else {
 

@@ -24,5 +24,8 @@ export const SCOPES: Record<Provider, string[]> = {
   'https://www.googleapis.com/auth/classroom.courses.readonly',
   'https://www.googleapis.com/auth/classroom.announcements.readonly',
   'https://www.googleapis.com/auth/classroom.courseworkmaterials.readonly',
+  // Read-only own coursework + own submission state. Required for the AI
+  // assistant's get_classroom_coursework / get_classroom_submissions tools.
+  'https://www.googleapis.com/auth/classroom.coursework.me.readonly',
 ],
 }

@@ -67,7 +67,13 @@ npm --prefix web run test:rules
 
 ## App Check
 
-`src/firebase/appCheck.ts` provides an explicit initialization boundary but is not called by the app. Production App Check is not active as a result of this change. Activation requires a separately approved provider configuration and verified Web App Check setup; development debug-token registration and production site-key configuration must be handled without disabling enforcement.
+`src/firebase/appCheck.ts` provides an explicit initialization boundary. `initializeAppCheckIfConfigured` is called by `src/firebase/client.ts` and chooses a provider from the environment without ever weakening enforcement:
+
+- Development (`import.meta.env.DEV`): the Firebase App Check **debug provider**. The SDK generates a debug token at runtime (logged to the console) which you register in the Firebase Console for local testing. The app never reads, stores, or commits a token string, and the debug provider is never shipped in production builds.
+- Production: the **reCAPTCHA Enterprise** provider, activated only when `VITE_FIREBASE_APPCHECK_RECAPTCHA_ENTERPRISE_SITE_KEY` (a public, non-secret score-based site key) is set. If the key is missing, App Check stays inactive for that build and this is reported as a configuration gap — the app never substitutes a weaker provider or a committed token.
+- Emulators: App Check is not activated (the local emulator does not enforce it).
+
+Enforcement itself is controlled in the Firebase Console (Web app → App Check → enforce). Firebase AI Logic automatically attaches App Check tokens to AI requests when App Check is active, which is required for production AI access. Configure the reCAPTCHA Enterprise site key and register/enforce App Check in the Firebase Console before relying on cloud AI in production.
 
 ## Current scope
 

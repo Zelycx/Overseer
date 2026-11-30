@@ -1,7 +1,7 @@
-import { ChevronLeft, ChevronRight, GraduationCap } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 import { primaryNavigation, settingsNavigation, workspaceNavigation, type NavigationItem } from '../../app/navigation'
-import { useAppData } from '../../app/AppDataContext'
+// App data is not needed in the sidebar shell.
 
 type AppSidebarProps = {
   open: boolean
@@ -34,7 +34,6 @@ function NavigationGroup({ title, items, onNavigate, collapsed }: { title: strin
 }
 
 export default function AppSidebar({ open, collapsed, onNavigate, onToggleCollapsed }: AppSidebarProps) {
-  const { data } = useAppData()
   return (
     <aside id="overseer-navigation" className={`sidebar${open ? ' sidebar--open' : ''}${collapsed ? ' sidebar--collapsed' : ''}`} aria-label="Main navigation" role={open ? 'dialog' : undefined} aria-modal={open || undefined}>
       <div className="sidebar-brand-row">
