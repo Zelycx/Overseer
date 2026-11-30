@@ -134,12 +134,12 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         val content = findViewById<ViewGroup>(android.R.id.content)
-        val scroll = content.getChildAt(0) as android.widget.ScrollView
+        val root = content.getChildAt(0) as LinearLayout
+        val scroll = root.getChildAt(0) as android.widget.ScrollView
+
         integrationRoot = scroll.getChildAt(0) as LinearLayout
 
         addGoogleIntegrations()
-        refreshStatuses()
-        handleCallback(intent)
     }
 
     override fun onRetainCustomNonConfigurationInstance(): Any? =
