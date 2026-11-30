@@ -147,11 +147,37 @@ class CoursesActivity : AppCompatActivity() {
         bottom.selectedItemId = R.id.nav_study
         bottom.setOnItemSelectedListener { item ->
             when (item.itemId) {
-                R.id.nav_home -> { startActivity(Intent(this, MainActivity::class.java)); finish(); true }
-                R.id.nav_schedule -> { startActivity(Intent(this, ScheduleActivity::class.java)); finish(); true }
-                R.id.nav_study -> true
-                R.id.nav_profile -> { auth.signOut(); openAuth(); true }
-                else -> false
+                R.id.nav_home -> {
+                    startActivity(Intent(this, MainActivity::class.java))
+                    finish()
+                    true
+                }
+
+                R.id.nav_schedule -> {
+                    startActivity(Intent(this, ScheduleActivity::class.java))
+                    finish()
+                    true
+                }
+
+                R.id.nav_study -> {
+                    true
+                }
+
+                R.id.nav_focus -> {
+                    startActivity(Intent(this, FocusActivity::class.java))
+                    finish()
+                    true
+                }
+
+                R.id.nav_profile -> {
+                    startActivity(Intent(this, SettingsActivity::class.java))
+                    finish()
+                    true
+                }
+
+                else -> {
+                    false
+                }
             }
         }
     }

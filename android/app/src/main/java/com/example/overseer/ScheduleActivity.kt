@@ -34,6 +34,7 @@ import java.time.LocalTime
 import java.util.Calendar
 import java.util.Locale
 import java.util.UUID
+import com.google.android.material.navigation.NavigationBarView
 
 class ScheduleActivity : AppCompatActivity() {
     private var eventListener: ListenerRegistration? = null
@@ -76,11 +77,11 @@ class ScheduleActivity : AppCompatActivity() {
             renderEvents(firestoreEvents, noClassesMessage, calendar)
         }
 
-        findViewById<Button>(R.id.previousDayButton).setOnClickListener {
+        findViewById<ImageButton>(R.id.previousDayButton).setOnClickListener {
             calendar.add(Calendar.DAY_OF_MONTH, -1)
             updateDate()
         }
-        findViewById<Button>(R.id.nextDayButton).setOnClickListener {
+        findViewById<ImageButton>(R.id.nextDayButton).setOnClickListener {
             calendar.add(Calendar.DAY_OF_MONTH, 1)
             updateDate()
         }
@@ -193,12 +194,47 @@ class ScheduleActivity : AppCompatActivity() {
 
         val bottomNavigation = findViewById<BottomNavigationView>(R.id.bottomNavigation)
         bottomNavigation.selectedItemId = R.id.nav_schedule
+        bottomNavigation.labelVisibilityMode =
+            NavigationBarView.LABEL_VISIBILITY_LABELED
+        bottomNavigation.post {
+            android.util.Log.d(
+                "ScheduleNav",
+                "Height: ${bottomNavigation.height}, labels: ${bottomNavigation.labelVisibilityMode}, items: ${bottomNavigation.menu.size()}"
+            )
+        }
         bottomNavigation.setOnItemSelectedListener { item ->
             when (item.itemId) {
-                R.id.nav_home -> { startActivity(Intent(this, MainActivity::class.java)); finish(); true }
-                R.id.nav_schedule -> true
-                R.id.nav_profile -> { auth.signOut(); openAuth(); true }
-                else -> false
+                R.id.nav_home -> {
+                    startActivity(Intent(this, MainActivity::class.java))
+                    finish()
+                    true
+                }
+
+                R.id.nav_schedule -> {
+                    true
+                }
+
+                R.id.nav_study -> {
+                    startActivity(Intent(this, CoursesActivity::class.java))
+                    finish()
+                    true
+                }
+
+                R.id.nav_focus -> {
+                    startActivity(Intent(this, FocusActivity::class.java))
+                    finish()
+                    true
+                }
+
+                R.id.nav_profile -> {
+                    startActivity(Intent(this, SettingsActivity::class.java))
+                    finish()
+                    true
+                }
+
+                else -> {
+                    false
+                }
             }
         }
         updateDate()

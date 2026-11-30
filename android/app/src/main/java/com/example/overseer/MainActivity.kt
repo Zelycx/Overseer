@@ -59,7 +59,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         auth.addAuthStateListener(observedAuthListener)
-        enableEdgeToEdge()
+        //enableEdgeToEdge()
         setContentView(R.layout.activity_main)
         WorkspaceRepository.load(this) // migrate the legacy local stores once, before any screen reads data.
         if (WorkspaceRepository.shouldShowRecoveryNotice(this)) {
@@ -120,12 +120,8 @@ class MainActivity : AppCompatActivity() {
                 else -> false
             }
         }
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(bars.left, bars.top, bars.right, 0)
-            nav.setPadding(0, 0, 0, bars.bottom)
-            insets
-        }
+
+
 
         // Get the progress card components
         val progressCount = findViewById<TextView>(R.id.progressCount)
@@ -250,5 +246,8 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         updateUpNext()
+
+        findViewById<BottomNavigationView>(R.id.bottomNavigation)
+            .selectedItemId = R.id.nav_home
     }
 }
