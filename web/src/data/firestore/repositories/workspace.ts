@@ -1,5 +1,6 @@
 import type { Auth } from 'firebase/auth'
 import {
+  runTransaction,
   collection,
   deleteDoc,
   doc,
@@ -120,7 +121,7 @@ export function subscribeWorkspace(
     }, (values, fromCache) => publish('plannerBlocks', values, fromCache), onError),
     listen(firestore, auth, 'focusSessions', (id, row) => ({ id, mode: row.mode as FocusSession['mode'], startedAt: row.startedAt instanceof Timestamp ? row.startedAt.toDate().toISOString() : '', endedAt: row.endedAt instanceof Timestamp ? row.endedAt.toDate().toISOString() : '', durationSeconds: Number(row.durationSeconds), courseId: row.courseId as string | null, taskId: row.taskId as string | null, completed: true }),
       (values, fromCache) => publish('focusSessions', values, fromCache), onError),
-    onSnapshot(doc(firestore, 'users', ownerUid, 'focusTimer', 'active'), (snapshot) => {
+    onSnapshot(doc(firestore, 'users', ownerUid, 'settings', 'focusTimer'), (snapshot) => {
       if (auth.currentUser?.uid !== ownerUid) return
       if (!snapshot.exists()) return
       const row = snapshot.data()
@@ -130,6 +131,9 @@ export function subscribeWorkspace(
         durationSeconds: Number(row.durationSeconds),
         remainingSeconds: Number(row.remainingSeconds),
         elapsedSeconds: Number(row.elapsedSeconds),
+        generation: Number(row.generation),
+        writeGeneration: Number(row.writeGeneration),
+        runId: row.runId as string | null,
         startedAt: row.startedAt instanceof Timestamp ? row.startedAt.toDate().toISOString() : null,
         segmentStartedAt: row.segmentStartedAt instanceof Timestamp ? row.segmentStartedAt.toDate().toISOString() : null,
         endsAt: row.endsAt instanceof Timestamp ? row.endsAt.toMillis() : null,
@@ -322,42 +326,69 @@ export async function saveFocusSession(auth: Auth, firestore: Firestore, value: 
   })
 }
 
-export async function saveFocusTimer(auth: Auth, firestore: Firestore, value: AppData['focusTimer']): Promise<void> {
-  if (!auth.currentUser) throw new Error('Sign in before saving focus timer state.')
-  const reference = doc(firestore, 'users', auth.currentUser.uid, 'focusTimer', 'active')
-  const existing = await getDoc(reference)
-  const mutable = {
-    status: value.status,
-    mode: value.mode,
-    durationSeconds: value.durationSeconds,
-    remainingSeconds: value.remainingSeconds,
-    elapsedSeconds: value.elapsedSeconds,
-    generation: 1,
-    writeGeneration: 1,
-    startedAt: value.startedAt ? timestampAt(value.startedAt) : null,
-    segmentStartedAt: value.segmentStartedAt ? timestampAt(value.segmentStartedAt) : null,
-    endsAt: value.endsAt === null ? null : Timestamp.fromMillis(value.endsAt),
-    courseId: value.courseId,
-    taskId: value.taskId,
-    runId: value.startedAt ? createTimerRunId(value.startedAt) : null,
-    updatedAt: serverTimestamp(),
-  }
-  if (existing.exists()) {
-    await setDoc(reference, mutable, { merge: true })
-  } else {
-    await setDoc(reference, { schemaVersion: 1, createdAt: serverTimestamp(), ...mutable })
-  }
+
+export async function saveFocusTimer(
+  auth: Auth,
+  firestore: Firestore,
+  value: AppData['focusTimer'],
+): Promise<void> {
+  const uid = auth.currentUser?.uid
+
+if (!uid) {
+  throw new Error('Sign in before saving focus timer state.')
+}
+  const reference = doc(firestore, 'users', uid, 'settings', 'focusTimer')
+
+  await runTransaction(firestore, async (transaction) => {
+    if (auth.currentUser?.uid !== uid) {
+      throw new Error('Account changed while saving focus timer.')
+    }
+
+    const snapshot = await transaction.get(reference)
+
+    const timerFields = {
+      status: value.status,
+      mode: value.mode,
+      durationSeconds: value.durationSeconds,
+      remainingSeconds: value.remainingSeconds,
+      elapsedSeconds: value.elapsedSeconds,
+      startedAt: value.startedAt ? timestampAt(value.startedAt) : null,
+      segmentStartedAt: value.segmentStartedAt
+        ? timestampAt(value.segmentStartedAt)
+        : null,
+      endsAt: value.endsAt === null ? null : Timestamp.fromMillis(value.endsAt),
+      courseId: value.courseId,
+      taskId: value.taskId,
+      runId: value.runId,
+      updatedAt: serverTimestamp(),
+    }
+
+    if (snapshot.exists()) {
+      const existing = snapshot.data()
+      const generation = Number(existing.generation)
+
+      if (!Number.isInteger(generation) || generation < 0) {
+        throw new Error('Active focus timer has an invalid generation.')
+      }
+
+      transaction.update(reference, {
+        ...timerFields,
+        generation,
+        writeGeneration: generation,
+      })
+      return
+    }
+
+    transaction.set(reference, {
+      schemaVersion: 1,
+      createdAt: serverTimestamp(),
+      ...timerFields,
+      generation: 0,
+      writeGeneration: 0,
+    })
+  })
 }
 
-function createTimerRunId(startedAt: string): string {
-  return `run-${Timestamp.fromMillis(new Date(startedAt).getTime()).seconds}-${createRunNonce()}`
-}
-
-let runNonce = 0
-function createRunNonce(): number {
-  runNonce += 1
-  return runNonce
-}
 
 export interface DeletionStatus {
   jobId: string

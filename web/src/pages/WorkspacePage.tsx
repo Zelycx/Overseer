@@ -381,7 +381,25 @@ function FocusPage() {
     previousTimerStatus.current = timer.status
   }, [remaining, timer.mode, timer.status])
   function start() { setCompletionMessage(''); const nowIso = new Date().toISOString(); const duration = timer.remainingSeconds > 0 ? timer.remainingSeconds : timer.durationSeconds; update({ focusTimer: { ...timer, status: 'running', remainingSeconds: duration, startedAt: timer.status === 'paused' ? timer.startedAt : nowIso, segmentStartedAt: nowIso, elapsedSeconds: timer.status === 'paused' ? timer.elapsedSeconds : 0, endsAt: Date.now() + duration * 1000 } }) }
-  const chooseMode = (mode: FocusMode) => { setCompletionMessage(''); const durationSeconds = mode === 'focus' ? 25 * 60 : mode === 'shortBreak' ? 5 * 60 : 15 * 60; update({ focusTimer: { status: 'idle', mode, durationSeconds, remainingSeconds: durationSeconds, startedAt: null, segmentStartedAt: null, elapsedSeconds: 0, endsAt: null, courseId: timer.courseId, taskId: timer.taskId } }) }
+  const chooseMode = (mode: FocusMode) => {
+  setCompletionMessage('')
+  const durationSeconds = mode === 'focus' ? 25 * 60 : mode === 'shortBreak' ? 5 * 60 : 15 * 60
+
+  update({
+    focusTimer: {
+      ...timer,
+      status: 'idle',
+      mode,
+      durationSeconds,
+      remainingSeconds: durationSeconds,
+      startedAt: null,
+      segmentStartedAt: null,
+      elapsedSeconds: 0,
+      endsAt: null,
+      runId: null,
+    },
+  })
+}
   const pause = () => update({ focusTimer: { ...timer, status: 'paused', remainingSeconds: remaining, elapsedSeconds: timer.elapsedSeconds + (timer.segmentStartedAt ? Math.max(0, (Date.now() - new Date(timer.segmentStartedAt).getTime()) / 1000) : 0), segmentStartedAt: null, endsAt: null } })
   const reset = () => { setCompletionMessage(''); update({ focusTimer: { ...timer, status: 'idle', remainingSeconds: timer.durationSeconds, startedAt: null, segmentStartedAt: null, elapsedSeconds: 0, endsAt: null } }) }
   const finish = () => { if (!timer.startedAt) return; const endedAt = new Date().toISOString(); const elapsedSeconds = Math.floor(timer.elapsedSeconds + (timer.segmentStartedAt ? Math.max(0, (Date.now() - new Date(timer.segmentStartedAt).getTime()) / 1000) : 0)); const session = elapsedSeconds > 0 ? [{ id: createId('session'), mode: timer.mode, startedAt: timer.startedAt, endedAt, durationSeconds: elapsedSeconds, courseId: timer.courseId, taskId: timer.taskId, completed: true as const }, ...data.focusSessions] : data.focusSessions; update({ focusSessions: session, focusTimer: { ...timer, status: 'idle', remainingSeconds: timer.durationSeconds, startedAt: null, segmentStartedAt: null, elapsedSeconds: 0, endsAt: null } }); setCompletionMessage(elapsedSeconds > 0 ? 'Session saved to your history.' : '') }

@@ -840,6 +840,16 @@ test('settings permissions and consent state transitions are enforced', async ()
 })
 
 test('timer preferences are explicit and focus timer initialization uses the selected setting', async () => {
+    const uidMissing = nextUid('timer-missing')
+  const missingDb = dbFor(uidMissing)
+
+  await assertSucceeds(
+    getDoc(doc(missingDb, `users/${uidMissing}/settings/timerPreferences`)),
+  )
+
+  await assertSucceeds(
+    getDoc(doc(missingDb, `users/${uidMissing}/settings/focusTimer`)),
+  )
   const uid = nextUid('timer')
   const db = dbFor(uid)
   const preferences = doc(db, `users/${uid}/settings/timerPreferences`)

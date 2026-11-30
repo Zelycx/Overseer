@@ -7,8 +7,14 @@ import {
   Timestamp,
   type Firestore,
 } from 'firebase/firestore'
-import { decodeUserPreferences, encodeUserPreferences } from '../codecs'
-import type { UserPreferences } from '../models'
+import {
+  decodeUserPreferences,
+  encodeUserPreferences,
+  decodeTimerPreferences,
+  encodeTimerPreferences,
+} from '../codecs'
+import type { UserPreferences, TimerPreferences } from '../models'
+
 
 export interface EditableUserPreferences {
   displayName: string
@@ -97,4 +103,71 @@ export async function saveUserPreferences(
       updatedAt: now,
     })
   })
+}export function subscribeTimerPreferences(
+  auth: Auth,
+  firestore: Firestore,
+  onValue: (value: TimerPreferences | null, fromCache: boolean) => void,
+  onError: (error: Error) => void,
+): () => void {
+  const uid = requireCurrentUid(auth)
+  const reference = doc(firestore, 'users', uid, 'settings', 'timerPreferences')
+
+  return onSnapshot(reference, (snapshot) => {
+    if (auth.currentUser?.uid !== uid) return
+
+    if (!snapshot.exists()) {
+      onValue(null, snapshot.metadata.fromCache)
+      return
+    }
+
+    try {
+      onValue(decodeTimerPreferences(snapshot.id, snapshot.data()), snapshot.metadata.fromCache)
+    } catch (cause) {
+      onError(cause instanceof Error ? cause : new Error('Invalid timer preferences.'))
+    }
+  }, onError)
 }
+
+export async function saveTimerPreferences(
+  auth: Auth,
+  firestore: Firestore,
+  value: TimerPreferences,
+): Promise<void> {
+  const uid = requireCurrentUid(auth)
+  const reference = doc(firestore, 'users', uid, 'settings', 'timerPreferences')
+
+  await runTransaction(firestore, async (transaction) => {
+    if (auth.currentUser?.uid !== uid) throw new Error('Account changed while saving timer preferences.')
+
+    const snapshot = await transaction.get(reference)
+    const now = serverTimestamp()
+
+    if (snapshot.exists()) {
+      decodeTimerPreferences(snapshot.id, snapshot.data())
+      transaction.update(reference, {
+        focusDurationSeconds: value.focusDurationSeconds,
+        shortBreakDurationSeconds: value.shortBreakDurationSeconds,
+        longBreakDurationSeconds: value.longBreakDurationSeconds,
+        updatedAt: now,
+      })
+      return
+    }
+
+    const candidate: TimerPreferences = {
+      id: reference.id,
+      schemaVersion: 1,
+      createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+      focusDurationSeconds: value.focusDurationSeconds,
+      shortBreakDurationSeconds: value.shortBreakDurationSeconds,
+      longBreakDurationSeconds: value.longBreakDurationSeconds,
+    }
+
+    transaction.set(reference, {
+      ...encodeTimerPreferences(candidate),
+      createdAt: now,
+      updatedAt: now,
+    })
+  })
+}
+
