@@ -3,7 +3,7 @@
 .workspace-page > .section-heading { margin: 0; }
 .workspace-page h2, .workspace-page h3 { color: var(--navy); letter-spacing: -.04em; }
 .workspace-page h3 { margin: 0 0 14px; font-size: 16px; }
-.button:focus-within { outline: 3px solid #89b500; outline-offset: 3px; }
+.button:focus-within { outline: 3px solid var(--ring); outline-offset: 3px; }
 .workspace-page .muted-copy, .empty-copy { color: var(--muted); font-size: 12px; line-height: 1.65; }
 .empty-copy { padding: 12px 0; margin: 0; }
 .editor-card { display: grid; gap: 15px; }
@@ -15,7 +15,6 @@
   min-width: 0; width: 100%; padding: 10px 11px; color: #273251; border: 1px solid #e3e1e9; border-radius: 9px; outline: none; background: #fff; font-size: 12px; font-weight: 450;
 }
 .form-field > textarea { resize: vertical; line-height: 1.65; }
-.form-field > input:focus, .form-field > select:focus, .form-field > textarea:focus, .filter-row select:focus, .search-field:focus-within, .date-input-label input:focus, .schedule-day-picker input:focus { border-color: #a9c93a; box-shadow: 0 0 0 3px rgb(193 255 0 / 15%); }
 .form-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
 .inline-notice { padding: 10px 12px; margin: 0; border: 1px solid #e4e8d6; border-radius: 9px; background: #f8fbeF; color: #52602f; font-size: 11px; line-height: 1.55; }
 .inline-notice--error { color: #9b4b37; border-color: #f0d8d0; background: #fff7f4; }
@@ -33,7 +32,7 @@
 .managed-task { display: flex; align-items: flex-start; gap: 13px; }
 .managed-task--complete .managed-task__main > strong { color: #8690a1; text-decoration: line-through; }
 .task-check-button { display: grid; place-items: center; padding: 0; cursor: pointer; }
-.task-check-button:hover { border-color: #96b936; background: #f3f8e5; }
+.task-check-button:hover { border-color: var(--ring); background: var(--accent-soft); }
 .task-check--done { color: #526811; border-color: #c8de8e; background: #f1f7dd; }
 .managed-task__main { display: grid; gap: 7px; min-width: 0; flex: 1; }
 .managed-task__main > strong { color: #2d3655; font-size: 12px; }
@@ -54,8 +53,6 @@
 .week-day > span { color: #939aad; font-size: 8px; }
 .week-day:hover { border-color: #d6e39f; }
 .week-day--today strong { color: #667c1c; background: #f0f6dc; }
-.week-day--active { border-color: #d8e89e; background: #fafcef; box-shadow: 0 0 0 2px rgb(193 255 0 / 12%); }
-.week-day--active strong { color: var(--navy); background: var(--lime); }
 .schedule-detail { display: grid; gap: 13px; }
 .schedule-detail__heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .schedule-detail__heading .eyebrow { margin: 0 0 5px; }
@@ -138,7 +135,12 @@
 .lesson-content p { margin: 0 0 14px; }
 .lesson-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding-top: 13px; border-top: 1px solid #efedf2; }
 .lesson-navigation { display: flex; gap: 7px; }
-.focus-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(240px, .8fr); gap: 15px; }
+.focus-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(240px, .8fr);
+  align-items: stretch;
+  gap: 15px;
+}
 .timer-card { display: grid; justify-items: center; gap: 18px; background: radial-gradient(circle at 50% 45%, #fff 0, #fff 48%, #f8f9ed 100%); }
 .timer-modes { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
 .timer-modes .filter-chip:disabled { opacity: .65; }
@@ -151,7 +153,26 @@
 .custom-duration .form-field { flex: 1; }
 .custom-duration .form-field input { height: 37px; }
 .focus-associations { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(100%, 520px); }
-.focus-side { display: grid; align-content: start; gap: 13px; }
+
+.focus-side {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  align-content: stretch;
+  gap: 13px;
+  min-height: 0;
+}
+
+.history-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.history-card .history-list {
+  flex: 1;
+  align-content: start;
+  min-height: 0;
+}
 .focus-stat-card { display: grid; justify-items: start; gap: 8px; }
 .focus-stat-card > .eyebrow { margin: 4px 0 0; }
 .focus-stat-card > strong { color: var(--navy); font-size: 29px; letter-spacing: -.06em; }
@@ -159,7 +180,11 @@
 .focus-help-copy { margin: 0; line-height: 1.75; }
 .focus-mode-help { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
 .focus-mode-help span { padding: 6px 8px; color: #69738b; border-radius: 7px; background: #f5f4f7; font-size: 8px; }
-.history-list { display: grid; }
+.history-list {
+  display: grid;
+  align-content: start;
+  min-height: 0;
+}
 .history-row { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 4px; border-bottom: 1px solid #efedf2; }
 .history-row:last-child { border-bottom: 0; }
 .history-icon { display: grid; place-items: center; width: 30px; height: 30px; flex: 0 0 auto; color: #65771b; border-radius: 9px; background: #f0f6db; }
@@ -203,11 +228,25 @@
 .quick-actions a:hover { color: var(--navy); }
 
 @media (max-width: 800px) {
-  .planner-columns, .focus-layout { grid-template-columns: 1fr; }
-  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .dashboard-extra-grid { grid-template-columns: 1fr; }
-  .focus-side { grid-template-columns: 1fr 1fr; }
+  .planner-columns,
+  .focus-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-extra-grid {
+    grid-template-columns: 1fr;
+  }
+
+ .focus-side {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto auto auto;
 }
+}
+
 @media (max-width: 560px) {
   .form-grid { grid-template-columns: 1fr; }
   .library-course-grid, .materials-grid { grid-template-columns: 1fr; }
@@ -226,7 +265,10 @@
   .lesson-row > .badge { margin-left: 30px; }
   .lesson-row > .text-link { margin-left: auto; }
   .lesson-footer { align-items: flex-start; flex-direction: column; }
-  .focus-side { grid-template-columns: 1fr; }
+.focus-side {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto auto auto;
+}
   .focus-associations { grid-template-columns: 1fr; }
   .history-row { gap: 8px; }
   .history-row time { font-size: 8px; }
